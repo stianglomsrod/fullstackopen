@@ -128,7 +128,9 @@ describe('DELETE /api/blogs/:id', () => {
   test('removes the selected blog', async () => {
     const [blog] = await helper.blogsInDb()
 
-    await api.delete(`/api/blogs/${blog.id}`).expect(204)
+    await api.delete(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204)
 
     const blogs = await helper.blogsInDb()
     assert.strictEqual(blogs.length, helper.initialBlogs.length - 1)
@@ -137,13 +139,37 @@ describe('DELETE /api/blogs/:id', () => {
     assert.strictEqual(user.blogs.length, blogs.length)
   })
 
+  test('rejects deletion without a token', async () => {
+    const [blog] = await helper.blogsInDb()
+
+    await api.delete(`/api/blogs/${blog.id}`).expect(401)
+    assert.ok(await Blog.findById(blog.id))
+  })
+
+  test('another user cannot delete the blog', async () => {
+    const [blog] = await helper.blogsInDb()
+    const otherUser = { username: 'grace', name: 'Grace', password: 'another-password' }
+    await api.post('/api/users').send(otherUser).expect(201)
+    const login = await api.post('/api/login').send(otherUser).expect(200)
+
+    await api.delete(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .expect(403)
+
+    assert.ok(await Blog.findById(blog.id))
+  })
+
   test('returns 404 for a blog that does not exist', async () => {
     const id = new mongoose.Types.ObjectId()
-    await api.delete(`/api/blogs/${id}`).expect(404)
+    await api.delete(`/api/blogs/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .expect(404)
   })
 
   test('returns 400 for a malformed id', async () => {
-    await api.delete('/api/blogs/invalid').expect(400)
+    await api.delete('/api/blogs/invalid')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(400)
   })
 })
 
