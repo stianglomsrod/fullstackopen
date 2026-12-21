@@ -3,8 +3,6 @@ const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
-const jwt = require('jsonwebtoken')
-const config = require('../utils/config')
 const Blog = require('../models/blog')
 const User = require('../models/user')
 const helper = require('./test_helper')
@@ -13,11 +11,23 @@ const api = supertest(app)
 let owner
 let token
 
+const login = async (user) => {
+  const { username, password } = user
+  const response = await api.post('/api/login').send({ username, password }).expect(200)
+  return response.body.token
+}
+
+const addSecondUser = async () => {
+  const user = { username: 'grace', name: 'Grace', password: 'another-password' }
+  await api.post('/api/users').send(user).expect(201)
+  return login(user)
+}
+
 beforeEach(async () => {
   await helper.resetDatabase()
   const response = await api.post('/api/users').send(helper.initialUser).expect(201)
   owner = await User.findById(response.body.id)
-  token = jwt.sign({ id: owner.id }, config.SECRET, { expiresIn: '1h' })
+  token = await login(helper.initialUser)
 
   const blogs = helper.initialBlogs.map(blog => ({ ...blog, user: owner._id }))
   const saved = await Blog.insertMany(blogs)
@@ -73,6 +83,25 @@ describe('POST /api/blogs', () => {
     assert.strictEqual(savedBlog.url, newBlog.url)
     assert.strictEqual(savedBlog.likes, newBlog.likes)
     assert.strictEqual(savedBlog.user.toString(), owner.id)
+  })
+
+  test('rejects a new blog without a token', async () => {
+    const response = await api.post('/api/blogs').send(newBlog).expect(401)
+
+    assert.ok(response.body.error)
+    assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
+  })
+
+  test('uses the logged-in user even if the body names another owner', async () => {
+    const otherToken = await addSecondUser()
+    const response = await api.post('/api/blogs')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({ ...newBlog, user: owner.id })
+      .expect(201)
+
+    assert.strictEqual(response.body.user.username, 'grace')
+    const saved = await Blog.findById(response.body.id)
+    assert.strictEqual(saved.user.toString(), response.body.user.id)
   })
 
   test('rejects an invalid token', async () => {
@@ -148,12 +177,10 @@ describe('DELETE /api/blogs/:id', () => {
 
   test('another user cannot delete the blog', async () => {
     const [blog] = await helper.blogsInDb()
-    const otherUser = { username: 'grace', name: 'Grace', password: 'another-password' }
-    await api.post('/api/users').send(otherUser).expect(201)
-    const login = await api.post('/api/login').send(otherUser).expect(200)
+    const otherToken = await addSecondUser()
 
     await api.delete(`/api/blogs/${blog.id}`)
-      .set('Authorization', `Bearer ${login.body.token}`)
+      .set('Authorization', `Bearer ${otherToken}`)
       .expect(403)
 
     assert.ok(await Blog.findById(blog.id))
@@ -200,11 +227,9 @@ describe('PUT /api/blogs/:id', () => {
     const changes = { title: 'New title' }
     await api.put(url).send(changes).expect(401)
 
-    const otherUser = { username: 'grace', password: 'another-password' }
-    await api.post('/api/users').send(otherUser).expect(201)
-    const login = await api.post('/api/login').send(otherUser).expect(200)
+    const otherToken = await addSecondUser()
     await api.put(url)
-      .set('Authorization', `Bearer ${login.body.token}`)
+      .set('Authorization', `Bearer ${otherToken}`)
       .send(changes)
       .expect(403)
 

@@ -1,12 +1,56 @@
-GET http://localhost:3003/api/blogs
+@api = http://localhost:3003/api
+@username = reader
+
+GET {{api}}/blogs
 
 ###
-POST http://localhost:3003/api/blogs
+# @prompt password
+POST {{api}}/users
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "name": "Example Reader",
+  "password": "{{password}}"
+}
+
+###
+# @name login
+# @prompt password
+POST {{api}}/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+###
+# @name createBlog
+POST {{api}}/blogs
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
   "title": "Learning Express",
   "author": "Ada",
-  "url": "https://example.org/express",
-  "likes": 3
+  "url": "https://example.org/express"
 }
+
+###
+GET {{api}}/users
+
+###
+GET {{api}}/blogs
+
+###
+PUT {{api}}/blogs/{{createBlog.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "likes": 1
+}
+
+###
+DELETE {{api}}/blogs/{{createBlog.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}

@@ -19,6 +19,10 @@ const resetDatabase = async () => {
     throw new Error('Tests need the bloglist_test database')
   }
 
+  if (process.env.TEST_MONGODB_URI === process.env.MONGODB_URI) {
+    throw new Error('Use a separate database for tests')
+  }
+
   await Blog.deleteMany({})
   await User.deleteMany({})
   await User.init()

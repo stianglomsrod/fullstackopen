@@ -29,7 +29,7 @@ blogsRouter.delete('/:id', userExtractor, async (request, response) => {
     return response.status(404).json({ error: 'blog not found' })
   }
 
-  if (blog.user.toString() !== user.id) {
+  if (!blog.user || blog.user.toString() !== user.id) {
     return response.status(403).json({ error: 'only the creator can delete this blog' })
   }
 
@@ -56,7 +56,7 @@ blogsRouter.put('/:id', optionalUser, async (request, response) => {
   if (editsContent && !request.user) {
     return response.status(401).json({ error: 'login required to edit a blog' })
   }
-  if (editsContent && blog.user.toString() !== request.user.id) {
+  if (editsContent && (!blog.user || blog.user.toString() !== request.user.id)) {
     return response.status(403).json({ error: 'only the creator can edit this blog' })
   }
 
