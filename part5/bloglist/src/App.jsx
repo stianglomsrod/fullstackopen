@@ -84,6 +84,20 @@ const App = () => {
     }
   }
 
+  const removeBlog = async blog => {
+    if (!window.confirm(`Remove ${blog.title} by ${blog.author}?`)) {
+      return
+    }
+
+    try {
+      await blogService.remove(blog.id, user.token)
+      setBlogs(blogs.filter(b => b.id !== blog.id))
+      setMessage({ text: `Removed ${blog.title}` })
+    } catch (error) {
+      handleError(error, 'Could not remove blog')
+    }
+  }
+
   if (!user) {
     return (
       <div>
@@ -108,7 +122,13 @@ const App = () => {
         : <button onClick={() => setFormVisible(true)}>Create new blog</button>
       }
       {sortedBlogs.map(blog =>
-        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
+        <Blog
+          key={blog.id}
+          blog={blog}
+          user={user}
+          likeBlog={likeBlog}
+          removeBlog={removeBlog}
+        />
       )}
     </div>
   )
