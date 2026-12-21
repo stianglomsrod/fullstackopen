@@ -1,0 +1,23 @@
+const mongoose = require('mongoose')
+const Blog = require('../models/blog')
+
+const initialBlogs = [
+  { title: 'React components', author: 'Ada', url: 'https://example.org/react', likes: 4 },
+  { title: 'Testing APIs', author: 'Grace', url: 'https://example.org/tests', likes: 8 },
+]
+
+const resetDatabase = async () => {
+  await mongoose.connection.asPromise()
+  if (process.env.NODE_ENV !== 'test' || mongoose.connection.name !== 'bloglist_test') {
+    throw new Error('Tests need the bloglist_test database')
+  }
+
+  await Blog.deleteMany({})
+}
+
+const blogsInDb = async () => {
+  const blogs = await Blog.find({})
+  return blogs.map(blog => blog.toJSON())
+}
+
+module.exports = { initialBlogs, resetDatabase, blogsInDb }
