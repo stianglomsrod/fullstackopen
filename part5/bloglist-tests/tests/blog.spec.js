@@ -61,6 +61,19 @@ describe('Blog app', () => {
         await expect(page.getByRole('article')).toHaveCount(0)
         await expect(page.getByRole('alert')).toHaveText('Removed Testing React')
       })
+
+      test('only the creator sees the remove button', async ({ page, request }) => {
+        await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible()
+        await page.getByRole('button', { name: 'Log out' }).click()
+        await request.post('/api/users', {
+          data: { username: 'grace', name: 'Grace Example', password: 'other-password' },
+          failOnStatusCode: true
+        })
+        await login(page, 'grace', 'other-password')
+        await page.getByRole('button', { name: 'View' }).click()
+        await expect(page.getByText('Added by Ada Example')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0)
+      })
     })
   })
 })
