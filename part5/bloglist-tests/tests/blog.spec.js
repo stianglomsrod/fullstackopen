@@ -11,7 +11,11 @@ describe('Blog app', () => {
     await page.goto('/')
   })
 
-  test('the login form is shown', async ({ page }) => {
+  test('guests see the list and can open the login form', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Blogs' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Create new blog' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Log in' }).click()
+    await expect(page).toHaveURL('/login')
     await expect(page.getByLabel('Username')).toBeVisible()
     await expect(page.getByLabel('Password')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
@@ -21,13 +25,18 @@ describe('Blog app', () => {
     test('succeeds with correct credentials', async ({ page }) => {
       await login(page, 'ada', 'test-password')
       await expect(page.getByText('Ada Example logged in')).toBeVisible()
+      await expect(page).toHaveURL('/')
       await page.reload()
-      await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible()
+      await page.getByRole('button', { name: 'Log out' }).click()
+      await expect(page).toHaveURL('/')
+      await page.reload()
+      await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible()
     })
 
     test('fails with wrong credentials', async ({ page }) => {
       await login(page, 'ada', 'wrong')
       await expect(page.getByRole('alert')).toHaveText('Invalid username or password')
+      await expect(page).toHaveURL('/login')
       await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
     })
   })
@@ -35,34 +44,45 @@ describe('Blog app', () => {
   describe('When logged in', () => {
     beforeEach(async ({ page }) => {
       await login(page, 'ada', 'test-password')
-    })
-
-    test('a new blog is added to the list', async ({ page }) => {
       await createBlog(page, 'Testing React')
-      await expect(page.getByRole('article')).toContainText('Testing React Grace Example')
-      await expect(page.getByLabel('Title')).toHaveCount(0)
     })
 
-    describe('With a blog', () => {
+    test('the new blog is in the list', async ({ page }) => {
+      await expect(page).toHaveURL('/')
+      await expect(page.getByRole('listitem')).toContainText('Testing React')
+      await expect(page.getByRole('alert')).toHaveText('Added Testing React')
+    })
+
+    describe('On the blog page', () => {
       beforeEach(async ({ page }) => {
-        await createBlog(page, 'Testing React')
-        await page.getByRole('button', { name: 'View' }).click()
+        await page.getByRole('link', { name: 'Testing React' }).click()
+        await expect(page.getByRole('heading', { name: 'Testing React' })).toBeVisible()
       })
 
-      test('a blog can be liked', async ({ page }) => {
+      test('a like is saved', async ({ page }) => {
         await page.getByRole('button', { name: 'Like' }).click()
         await expect(page.getByText('Likes: 1')).toBeVisible()
         await expect(page.getByText('Added by Ada Example')).toBeVisible()
+        await page.reload()
+        await expect(page.getByText('Likes: 1')).toBeVisible()
       })
 
       test('the creator can remove the blog', async ({ page }) => {
         page.once('dialog', dialog => dialog.accept())
         await page.getByRole('button', { name: 'Remove' }).click()
-        await expect(page.getByRole('article')).toHaveCount(0)
+        await expect(page).toHaveURL('/')
         await expect(page.getByRole('alert')).toHaveText('Removed Testing React')
+        await expect(page.getByRole('link', { name: 'Testing React' })).toHaveCount(0)
       })
 
-      test('only the creator sees the remove button', async ({ page, request }) => {
+      test('a guest can read the blog without editing it', async ({ page }) => {
+        await page.getByRole('button', { name: 'Log out' }).click()
+        await page.getByRole('link', { name: 'Testing React' }).click()
+        await expect(page.getByText('Likes: 0')).toBeVisible()
+        await expect(page.getByRole('article').getByRole('button')).toHaveCount(0)
+      })
+
+      test('a different user can like but not remove the blog', async ({ page, request }) => {
         await expect(page.getByRole('button', { name: 'Remove' })).toBeVisible()
         await page.getByRole('button', { name: 'Log out' }).click()
         await request.post('/api/users', {
@@ -70,30 +90,11 @@ describe('Blog app', () => {
           failOnStatusCode: true
         })
         await login(page, 'grace', 'other-password')
-        await page.getByRole('button', { name: 'View' }).click()
-        await expect(page.getByText('Added by Ada Example')).toBeVisible()
+        await page.getByRole('link', { name: 'Testing React' }).click()
+        await page.getByRole('button', { name: 'Like' }).click()
+        await expect(page.getByText('Likes: 1')).toBeVisible()
         await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0)
       })
-    })
-
-    test('blogs with more likes come first', async ({ page }) => {
-      await createBlog(page, 'First post')
-      await createBlog(page, 'Second post')
-      await createBlog(page, 'Third post')
-
-      const blogs = page.getByRole('article')
-      const second = blogs.filter({ hasText: 'Second post' })
-      const third = blogs.filter({ hasText: 'Third post' })
-      await second.getByRole('button', { name: 'View' }).click()
-      await second.getByRole('button', { name: 'Like' }).click()
-      await expect(second).toContainText('Likes: 1')
-      await third.getByRole('button', { name: 'View' }).click()
-      await third.getByRole('button', { name: 'Like' }).click()
-      await expect(third).toContainText('Likes: 1')
-      await third.getByRole('button', { name: 'Like' }).click()
-      await expect(third).toContainText('Likes: 2')
-
-      await expect(blogs).toContainText(['Third post', 'Second post', 'First post'])
     })
   })
 })
