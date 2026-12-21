@@ -1,0 +1,33 @@
+const logger = require('./logger')
+
+const requestLogger = (request, response, next) => {
+  logger.info(request.method, request.path)
+  next()
+}
+
+const unknownEndpoint = (request, response) => {
+  response.status(404).json({ error: 'unknown endpoint' })
+}
+
+const errorHandler = (error, request, response, next) => {
+  if (response.headersSent) {
+    return next(error)
+  }
+
+  if (error.name === 'CastError') {
+    return response.status(400).json({ error: 'invalid id or field value' })
+  }
+
+  if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
+  }
+
+  if (error.type === 'entity.parse.failed') {
+    return response.status(400).json({ error: 'invalid JSON' })
+  }
+
+  logger.error(error.name)
+  response.status(error.status || 500).json({ error: 'request failed' })
+}
+
+module.exports = { requestLogger, unknownEndpoint, errorHandler }
