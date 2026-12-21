@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const Blog = ({ blog }) => {
+const Blog = ({ blog, likeBlog }) => {
   const [visible, setVisible] = useState(false)
 
   return (
@@ -14,7 +14,7 @@ const Blog = ({ blog }) => {
           <div>{blog.url}</div>
           <div>
             <span>Likes: {blog.likes}</span>{' '}
-            <button>Like</button>
+            <button onClick={() => likeBlog(blog)}>Like</button>
           </div>
           <div>Added by {blog.user?.name || blog.user?.username}</div>
         </div>

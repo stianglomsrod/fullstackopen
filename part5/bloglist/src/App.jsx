@@ -47,6 +47,15 @@ const App = () => {
     setMessage(null)
   }
 
+  const handleError = (error, text) => {
+    if (error.response?.status === 401) {
+      logout()
+      setMessage({ text: 'Please log in again', error: true })
+    } else {
+      setMessage({ text, error: true })
+    }
+  }
+
   const addBlog = async newBlog => {
     try {
       const blog = await blogService.create(newBlog, user.token)
@@ -54,10 +63,24 @@ const App = () => {
       setFormVisible(false)
       setMessage({ text: `Added ${blog.title}` })
     } catch (error) {
-      if (error.response?.status === 401) {
-        logout()
-      }
-      setMessage({ text: error.response?.data.error || 'Could not add blog', error: true })
+      handleError(error, 'Could not add blog')
+    }
+  }
+
+  const likeBlog = async blog => {
+    const updatedBlog = {
+      title: blog.title,
+      author: blog.author,
+      url: blog.url,
+      likes: blog.likes + 1,
+      user: blog.user?.id
+    }
+
+    try {
+      const savedBlog = await blogService.update(blog.id, updatedBlog, user.token)
+      setBlogs(blogs.map(b => b.id === blog.id ? savedBlog : b))
+    } catch (error) {
+      handleError(error, 'Could not like blog')
     }
   }
 
@@ -83,7 +106,7 @@ const App = () => {
         : <button onClick={() => setFormVisible(true)}>Create new blog</button>
       }
       {blogs.map(blog =>
-        <Blog key={blog.id} blog={blog} />
+        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
       )}
     </div>
   )

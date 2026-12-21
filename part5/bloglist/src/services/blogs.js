@@ -7,10 +7,18 @@ const getAll = async () => {
   return response.data
 }
 
+const auth = token => ({
+  headers: { Authorization: `Bearer ${token}` }
+})
+
 const create = async (blog, token) => {
-  const config = { headers: { Authorization: `Bearer ${token}` } }
-  const response = await axios.post(baseUrl, blog, config)
+  const response = await axios.post(baseUrl, blog, auth(token))
   return response.data
 }
 
-export default { getAll, create }
+const update = async (id, blog, token) => {
+  const response = await axios.put(`${baseUrl}/${id}`, blog, auth(token))
+  return response.data
+}
+
+export default { getAll, create, update }
