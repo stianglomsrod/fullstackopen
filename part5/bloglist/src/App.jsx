@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, useMatch, useNavigate, Navigate } from 'react-router-dom'
+import { Page } from './styles'
 import Navigation from './components/Navigation'
 import Blog from './components/Blog'
 import BlogList from './components/BlogList'
@@ -12,6 +13,7 @@ import loginService from './services/login'
 const App = () => {
   const navigate = useNavigate()
   const match = useMatch('/blogs/:id')
+  const [loadError, setLoadError] = useState(false)
   const [message, setMessage] = useState(null)
   const [blogs, setBlogs] = useState(null)
   const [user, setUser] = useState(() => {
@@ -29,7 +31,7 @@ const App = () => {
   useEffect(() => {
     blogService.getAll()
       .then(setBlogs)
-      .catch(() => setMessage({ text: 'Could not load blogs', error: true }))
+      .catch(() => setLoadError(true))
   }, [])
 
   const login = async credentials => {
@@ -104,14 +106,23 @@ const App = () => {
     }
   }
 
+  if (loadError) {
+    return (
+      <Page>
+        <Notification message={{ text: 'Could not load blogs', error: true }} />
+        <button onClick={() => window.location.reload()}>Try again</button>
+      </Page>
+    )
+  }
+
   if (!blogs) {
-    return <p>{message ? 'Could not load blogs' : 'Loading blogs...'}</p>
+    return <Page>Loading blogs...</Page>
   }
 
   const blog = match && blogs.find(b => b.id === match.params.id)
 
   return (
-    <div>
+    <Page>
       <Navigation user={user} logout={logout} />
       <Notification message={message} />
       <Routes>
@@ -125,7 +136,7 @@ const App = () => {
           <Blog blog={blog} user={user} likeBlog={likeBlog} removeBlog={removeBlog} />
         } />
       </Routes>
-    </div>
+    </Page>
   )
 }
 

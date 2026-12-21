@@ -1,5 +1,27 @@
 import styled from 'styled-components'
 
+export const Page = styled.div`
+  max-width: 820px;
+  margin: auto;
+  padding: 0 16px;
+  color: #182e29;
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+
+  a {
+    color: #155d4b;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: #913d22;
+  }
+
+  h2 {
+    font: bold 2.2rem Georgia, serif;
+  }
+`
+
 export const Form = styled.form`
   max-width: 420px;
   margin: 40px auto;
