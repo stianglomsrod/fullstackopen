@@ -32,6 +32,30 @@ describe('GET /api/blogs', () => {
   })
 })
 
+describe('POST /api/blogs', () => {
+  const newBlog = {
+    title: 'Express routes',
+    author: 'Lin',
+    url: 'https://example.org/express',
+    likes: 2,
+  }
+
+  test('saves a new blog', async () => {
+    const response = await api
+      .post('/api/blogs')
+      .send(newBlog)
+      .expect(201)
+      .expect('Content-Type', /application\/json/)
+
+    const blogs = await helper.blogsInDb()
+    assert.strictEqual(blogs.length, helper.initialBlogs.length + 1)
+    const savedBlog = blogs.find(blog => blog.id === response.body.id)
+    assert.strictEqual(savedBlog.title, newBlog.title)
+    assert.strictEqual(savedBlog.url, newBlog.url)
+    assert.strictEqual(savedBlog.likes, newBlog.likes)
+  })
+})
+
 after(async () => {
   await mongoose.connection.close()
 })
