@@ -14,6 +14,10 @@ const errorHandler = (error, request, response, next) => {
     return next(error)
   }
 
+  if (error.name === 'MongoServerError' && error.code === 11000) {
+    return response.status(400).json({ error: 'username must be unique' })
+  }
+
   if (error.name === 'CastError') {
     return response.status(400).json({ error: 'invalid id or field value' })
   }

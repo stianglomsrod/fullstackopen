@@ -15,6 +15,7 @@ const resetDatabase = async () => {
 
   await Blog.deleteMany({})
   await User.deleteMany({})
+  await User.init()
 }
 
 const blogsInDb = async () => {

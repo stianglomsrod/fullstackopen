@@ -10,8 +10,16 @@ usersRouter.get('/', async (request, response) => {
 usersRouter.post('/', async (request, response) => {
   const { username, name, password } = request.body || {}
 
-  if (typeof password !== 'string') {
-    return response.status(400).json({ error: 'password required' })
+  if (typeof username !== 'string' || username.trim().length < 3) {
+    return response.status(400).json({ error: 'username must be at least 3 characters long' })
+  }
+
+  if (typeof password !== 'string' || password.length < 3) {
+    return response.status(400).json({ error: 'password must be at least 3 characters long' })
+  }
+
+  if (Buffer.byteLength(password) > 72) {
+    return response.status(400).json({ error: 'password must be at most 72 bytes' })
   }
 
   const passwordHash = await bcrypt.hash(password, 10)
