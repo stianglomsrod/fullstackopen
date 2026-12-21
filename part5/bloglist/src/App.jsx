@@ -92,7 +92,7 @@ const App = () => {
   }
 
   const removeBlog = async blog => {
-    if (!window.confirm(`Remove ${blog.title} by ${blog.author}?`)) {
+    if (!window.confirm(`Remove ${blog.title}?`)) {
       return
     }
 

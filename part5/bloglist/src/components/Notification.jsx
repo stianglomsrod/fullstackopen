@@ -1,10 +1,11 @@
 import styled from 'styled-components'
 
 const Message = styled.p`
-  padding: 12px 16px;
-  border-left: 4px solid;
-  background: ${props => props.$error ? '#fcebea' : '#e3f3e9'};
-  color: ${props => props.$error ? '#95281f' : '#12533f'};
+  background: whitesmoke;
+  color: ${props => props.$error ? 'darkred' : 'darkgreen'};
+  border: 2px solid;
+  border-radius: 5px;
+  padding: 10px;
 `
 
 const Notification = ({ message }) => {
