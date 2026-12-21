@@ -54,6 +54,13 @@ describe('Blog app', () => {
         await expect(page.getByText('Likes: 1')).toBeVisible()
         await expect(page.getByText('Added by Ada Example')).toBeVisible()
       })
+
+      test('the creator can remove the blog', async ({ page }) => {
+        page.once('dialog', dialog => dialog.accept())
+        await page.getByRole('button', { name: 'Remove' }).click()
+        await expect(page.getByRole('article')).toHaveCount(0)
+        await expect(page.getByRole('alert')).toHaveText('Removed Testing React')
+      })
     })
   })
 })
