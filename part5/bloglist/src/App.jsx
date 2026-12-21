@@ -8,6 +8,7 @@ import loginService from './services/login'
 const App = () => {
   const [message, setMessage] = useState(null)
   const [blogs, setBlogs] = useState([])
+  const [formVisible, setFormVisible] = useState(false)
   const [title, setTitle] = useState('')
   const [author, setAuthor] = useState('')
   const [url, setUrl] = useState('')
@@ -44,6 +45,7 @@ const App = () => {
   const logout = () => {
     window.localStorage.removeItem('blogUser')
     setUser(null)
+    setFormVisible(false)
     setMessage(null)
   }
 
@@ -53,6 +55,7 @@ const App = () => {
     try {
       const blog = await blogService.create({ title, author, url }, user.token)
       setBlogs(blogs.concat(blog))
+      setFormVisible(false)
       setTitle('')
       setAuthor('')
       setUrl('')
@@ -82,22 +85,28 @@ const App = () => {
         {user.name || user.username} logged in{' '}
         <button onClick={logout}>Log out</button>
       </p>
-      <form onSubmit={addBlog}>
-        <h2>Create new blog</h2>
-        <div>
-          <label htmlFor="title">Title</label>
-          <input id="title" value={title} onChange={event => setTitle(event.target.value)} required />
-        </div>
-        <div>
-          <label htmlFor="author">Author</label>
-          <input id="author" value={author} onChange={event => setAuthor(event.target.value)} />
-        </div>
-        <div>
-          <label htmlFor="url">URL</label>
-          <input id="url" type="url" value={url} onChange={event => setUrl(event.target.value)} required />
-        </div>
-        <button type="submit">Create</button>
-      </form>
+      {formVisible
+        ? (
+          <form onSubmit={addBlog}>
+            <h2>Create new blog</h2>
+            <div>
+              <label htmlFor="title">Title</label>
+              <input id="title" value={title} onChange={event => setTitle(event.target.value)} required />
+            </div>
+            <div>
+              <label htmlFor="author">Author</label>
+              <input id="author" value={author} onChange={event => setAuthor(event.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="url">URL</label>
+              <input id="url" type="url" value={url} onChange={event => setUrl(event.target.value)} required />
+            </div>
+            <button type="submit">Create</button>
+            <button type="button" onClick={() => setFormVisible(false)}>Cancel</button>
+          </form>
+        )
+        : <button onClick={() => setFormVisible(true)}>Create new blog</button>
+      }
       {blogs.map(blog =>
         <Blog key={blog.id} blog={blog} />
       )}
