@@ -14,7 +14,7 @@ const Blog = ({ blog, user, likeBlog, removeBlog }) => {
           <div>{blog.url}</div>
           <div>
             <span>Likes: {blog.likes}</span>{' '}
-            <button onClick={() => likeBlog(blog)}>Like</button>
+            {user && <button onClick={() => likeBlog(blog)}>Like</button>}
           </div>
           <div>Added by {blog.user?.name || blog.user?.username}</div>
           {user && blog.user?.username === user.username && (

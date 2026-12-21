@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { Routes, Route, useNavigate, Navigate } from 'react-router-dom'
+import Navigation from './components/Navigation'
 import Blog from './components/Blog'
 import BlogForm from './components/BlogForm'
 import LoginForm from './components/LoginForm'
@@ -7,6 +9,7 @@ import blogService from './services/blogs'
 import loginService from './services/login'
 
 const App = () => {
+  const navigate = useNavigate()
   const [message, setMessage] = useState(null)
   const [blogs, setBlogs] = useState([])
   const [formVisible, setFormVisible] = useState(false)
@@ -34,6 +37,7 @@ const App = () => {
       window.localStorage.setItem('blogUser', JSON.stringify(loggedUser))
       setUser(loggedUser)
       setMessage({ text: 'Logged in' })
+      navigate('/')
     } catch (error) {
       const text = error.response?.status === 401 ? 'Invalid username or password' : 'Could not log in'
       setMessage({ text, error: true })
@@ -45,6 +49,7 @@ const App = () => {
     setUser(null)
     setFormVisible(false)
     setMessage(null)
+    navigate('/')
   }
 
   const handleError = (error, text) => {
@@ -98,38 +103,33 @@ const App = () => {
     }
   }
 
-  if (!user) {
-    return (
-      <div>
-        <Notification message={message} />
-        <LoginForm login={login} />
-      </div>
-    )
-  }
-
   const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
 
   return (
     <div>
+      <Navigation user={user} logout={logout} />
       <Notification message={message} />
-      <h2>Blogs</h2>
-      <p>
-        {user.name || user.username} logged in{' '}
-        <button onClick={logout}>Log out</button>
-      </p>
-      {formVisible
-        ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
-        : <button onClick={() => setFormVisible(true)}>Create new blog</button>
-      }
-      {sortedBlogs.map(blog =>
-        <Blog
-          key={blog.id}
-          blog={blog}
-          user={user}
-          likeBlog={likeBlog}
-          removeBlog={removeBlog}
-        />
-      )}
+      <Routes>
+        <Route path="/login" element={user ? <Navigate to="/" /> : <LoginForm login={login} />} />
+        <Route path="/" element={
+          <>
+            <h2>Blogs</h2>
+            {user && (formVisible
+              ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
+              : <button onClick={() => setFormVisible(true)}>Create new blog</button>
+            )}
+            {sortedBlogs.map(blog =>
+              <Blog
+                key={blog.id}
+                blog={blog}
+                user={user}
+                likeBlog={likeBlog}
+                removeBlog={removeBlog}
+              />
+            )}
+          </>
+        } />
+      </Routes>
     </div>
   )
 }
