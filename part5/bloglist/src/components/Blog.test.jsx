@@ -1,4 +1,4 @@
-import { test, expect } from 'vitest'
+import { test, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Blog from './Blog'
@@ -26,4 +26,17 @@ test('shows URL and likes after clicking view', async () => {
 
   expect(screen.getByText(blog.url)).toBeVisible()
   expect(screen.getByText('Likes: 7')).toBeVisible()
+})
+
+test('calls the like handler twice for two clicks', async () => {
+  const user = userEvent.setup()
+  const likeBlog = vi.fn()
+  render(<Blog blog={blog} likeBlog={likeBlog} />)
+
+  await user.click(screen.getByRole('button', { name: 'View' }))
+  const button = screen.getByRole('button', { name: 'Like' })
+  await user.click(button)
+  await user.click(button)
+
+  expect(likeBlog).toHaveBeenCalledTimes(2)
 })
