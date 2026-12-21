@@ -1,5 +1,6 @@
 const mongoose = require('mongoose')
 const Blog = require('../models/blog')
+const User = require('../models/user')
 
 const initialBlogs = [
   { title: 'React components', author: 'Ada', url: 'https://example.org/react', likes: 4 },
@@ -13,6 +14,7 @@ const resetDatabase = async () => {
   }
 
   await Blog.deleteMany({})
+  await User.deleteMany({})
 }
 
 const blogsInDb = async () => {
