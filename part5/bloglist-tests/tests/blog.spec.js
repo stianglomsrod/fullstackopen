@@ -75,5 +75,25 @@ describe('Blog app', () => {
         await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0)
       })
     })
+
+    test('blogs with more likes come first', async ({ page }) => {
+      await createBlog(page, 'First post')
+      await createBlog(page, 'Second post')
+      await createBlog(page, 'Third post')
+
+      const blogs = page.getByRole('article')
+      const second = blogs.filter({ hasText: 'Second post' })
+      const third = blogs.filter({ hasText: 'Third post' })
+      await second.getByRole('button', { name: 'View' }).click()
+      await second.getByRole('button', { name: 'Like' }).click()
+      await expect(second).toContainText('Likes: 1')
+      await third.getByRole('button', { name: 'View' }).click()
+      await third.getByRole('button', { name: 'Like' }).click()
+      await expect(third).toContainText('Likes: 1')
+      await third.getByRole('button', { name: 'Like' }).click()
+      await expect(third).toContainText('Likes: 2')
+
+      await expect(blogs).toContainText(['Third post', 'Second post', 'First post'])
+    })
   })
 })
