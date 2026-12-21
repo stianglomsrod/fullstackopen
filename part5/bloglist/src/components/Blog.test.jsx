@@ -11,29 +11,36 @@ const blog = {
   user: { username: 'grace', name: 'Grace Example' }
 }
 
-test('shows title and author but hides the URL and likes by default', () => {
+test('guests see the blog and its likes without any buttons', () => {
   render(<Blog blog={blog} />)
 
-  expect(screen.getByText('Testing React Ada Example')).toBeVisible()
-  expect(screen.queryByText(blog.url)).not.toBeInTheDocument()
-  expect(screen.queryByText('Likes: 7')).not.toBeInTheDocument()
+  expect(screen.getByText(blog.title)).toBeVisible()
+  expect(screen.getByText(blog.author)).toBeVisible()
+  expect(screen.getByRole('link', { name: blog.url })).toHaveAttribute('href', blog.url)
+  expect(screen.getByText('Likes: 7')).toBeVisible()
+  expect(screen.getByText('Added by Grace Example')).toBeVisible()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
-test('shows URL and likes after clicking view', async () => {
-  const user = userEvent.setup()
-  render(<Blog blog={blog} />)
-  await user.click(screen.getByRole('button', { name: 'View' }))
+test('another user only sees the like button', () => {
+  render(<Blog blog={blog} user={{ username: 'ada' }} />)
 
-  expect(screen.getByText(blog.url)).toBeVisible()
-  expect(screen.getByText('Likes: 7')).toBeVisible()
+  expect(screen.getByRole('button')).toHaveTextContent('Like')
+  expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument()
+})
+
+test('the creator can like and remove the blog', () => {
+  render(<Blog blog={blog} user={blog.user} />)
+
+  expect(screen.getByRole('button', { name: 'Like' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Remove' })).toBeVisible()
 })
 
 test('calls the like handler twice for two clicks', async () => {
   const user = userEvent.setup()
   const likeBlog = vi.fn()
-  render(<Blog blog={blog} likeBlog={likeBlog} />)
+  render(<Blog blog={blog} user={blog.user} likeBlog={likeBlog} />)
 
-  await user.click(screen.getByRole('button', { name: 'View' }))
   const button = screen.getByRole('button', { name: 'Like' })
   await user.click(button)
   await user.click(button)
