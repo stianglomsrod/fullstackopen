@@ -14,7 +14,6 @@ const App = () => {
   const match = useMatch('/blogs/:id')
   const [message, setMessage] = useState(null)
   const [blogs, setBlogs] = useState(null)
-  const [formVisible, setFormVisible] = useState(false)
   const [user, setUser] = useState(() => {
     const savedUser = window.localStorage.getItem('blogUser')
     return savedUser ? JSON.parse(savedUser) : null
@@ -49,7 +48,6 @@ const App = () => {
   const logout = () => {
     window.localStorage.removeItem('blogUser')
     setUser(null)
-    setFormVisible(false)
     setMessage(null)
     navigate('/')
   }
@@ -67,7 +65,7 @@ const App = () => {
     try {
       const blog = await blogService.create(newBlog, user.token)
       setBlogs(blogs.concat(blog))
-      setFormVisible(false)
+      navigate('/')
       setMessage({ text: `Added ${blog.title}` })
     } catch (error) {
       handleError(error, 'Could not add blog')
@@ -99,13 +97,18 @@ const App = () => {
     try {
       await blogService.remove(blog.id, user.token)
       setBlogs(blogs.filter(b => b.id !== blog.id))
+      navigate('/')
       setMessage({ text: `Removed ${blog.title}` })
     } catch (error) {
       handleError(error, 'Could not remove blog')
     }
   }
 
-  const blog = match && blogs?.find(b => b.id === match.params.id)
+  if (!blogs) {
+    return <p>{message ? 'Could not load blogs' : 'Loading blogs...'}</p>
+  }
+
+  const blog = match && blogs.find(b => b.id === match.params.id)
 
   return (
     <div>
@@ -113,16 +116,12 @@ const App = () => {
       <Notification message={message} />
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" /> : <LoginForm login={login} />} />
-        <Route path="/" element={
-          <>
-            {user && (formVisible
-              ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
-              : <button onClick={() => setFormVisible(true)}>Create new blog</button>
-            )}
-            {blogs && <BlogList blogs={blogs} />}
-          </>
+        <Route path="/" element={<BlogList blogs={blogs} />} />
+        <Route path="/create" element={user
+          ? <BlogForm createBlog={addBlog} cancel={() => navigate('/')} />
+          : <Navigate to="/login" replace />
         } />
-        <Route path="/blogs/:id" element={blogs &&
+        <Route path="/blogs/:id" element={
           <Blog blog={blog} user={user} likeBlog={likeBlog} removeBlog={removeBlog} />
         } />
       </Routes>
