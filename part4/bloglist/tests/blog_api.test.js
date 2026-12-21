@@ -62,6 +62,22 @@ describe('POST /api/blogs', () => {
     const response = await api.post('/api/blogs').send(blog).expect(201)
     assert.strictEqual(response.body.likes, 0)
   })
+
+  test('rejects a blog without a title', async () => {
+    const blog = { ...newBlog }
+    delete blog.title
+
+    await api.post('/api/blogs').send(blog).expect(400)
+    assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
+  })
+
+  test('rejects a blog without a url', async () => {
+    const blog = { ...newBlog }
+    delete blog.url
+
+    await api.post('/api/blogs').send(blog).expect(400)
+    assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
+  })
 })
 
 after(async () => {
