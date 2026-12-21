@@ -1,5 +1,5 @@
 const { test, expect, beforeEach, describe } = require('@playwright/test')
-const { login } = require('./helper')
+const { login, createBlog } = require('./helper')
 
 describe('Blog app', () => {
   beforeEach(async ({ page, request }) => {
@@ -29,6 +29,18 @@ describe('Blog app', () => {
       await login(page, 'ada', 'wrong')
       await expect(page.getByRole('alert')).toHaveText('Invalid username or password')
       await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+    })
+  })
+
+  describe('When logged in', () => {
+    beforeEach(async ({ page }) => {
+      await login(page, 'ada', 'test-password')
+    })
+
+    test('a new blog is added to the list', async ({ page }) => {
+      await createBlog(page, 'Testing React')
+      await expect(page.getByRole('article')).toContainText('Testing React Grace Example')
+      await expect(page.getByLabel('Title')).toHaveCount(0)
     })
   })
 })
