@@ -1,5 +1,5 @@
 import axios from "axios";
-const baseUrl = "http://localhost:3001/api/persons";
+const baseUrl = "/api/persons";
 
 const getAll = () => {
   const request = axios.get(baseUrl);
@@ -13,7 +13,7 @@ const create = (newObject) => {
 
 const remove = (id) => {
   const url = `${baseUrl}/${id}`;
-  return axios.delete(url).then((response) => console.log(response.status));
+  return axios.delete(url);
 };
 
 const update = (id, newObject) => {

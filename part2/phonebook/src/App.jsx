@@ -5,8 +5,6 @@ import Filter from "./components/Filter";
 import Persons from "./components/Persons";
 import PersonForm from "./components/Personform";
 
-
-
 const App = () => {
   const [persons, setPersons] = useState([]);
   const [newName, setNewName] = useState("");
@@ -18,92 +16,92 @@ const App = () => {
     person.name.toLowerCase().includes(filter.toLowerCase()),
   );
 
+  const showError = (error) => {
+    const message = error.response?.data?.error || "Could not reach the server";
+    setNotification({ message, success: false });
+  };
+
   useEffect(() => {
-    personsService.getAll().then((initialPersons) => {
-      setPersons(initialPersons);
-    });
+    personsService
+      .getAll()
+      .then((initialPersons) => {
+        setPersons(initialPersons);
+      })
+      .catch(showError);
   }, []);
+
+  useEffect(() => {
+    if (notification === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setNotification(null);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [notification]);
 
   const handleNameChange = (e) => {
     setNewName(e.target.value);
   };
 
+  const clearForm = () => {
+    setNewName("");
+    setNewNumber("");
+  };
+
   const addPerson = (e) => {
     e.preventDefault();
     const personObject = {
-      name: newName,
+      name: newName.trim(),
       number: newNumber,
     };
-    const nameAlreadyExists = persons.some((person) => person.name === newName);
+    const oldPerson = persons.find((person) => person.name === personObject.name);
 
-    if (nameAlreadyExists) {
-      if (
-        window.confirm(
-          `${newName} is already in the phonebook, replace old number with a new one?`,
-        )
-      ) {
-        const oldPerson = persons.filter((obj) => obj.name === newName)[0];
-        personsService
-          .update(oldPerson.id, personObject)
-          .then((updatedPerson) => {
-            setPersons(
-              persons
-                .filter((person) => person.id !== updatedPerson.id)
-                .concat(updatedPerson),
-            );
-            setNotification({
-              message: `Updated ${newName}'s number to ${newNumber}`,
-              success: true,
-            });
-            setTimeout(() => {
-              setNotification(null);
-            }, 5000);
-          })
-          .catch((error) => {
-            setNotification({
-              message: `Information of ${newName} has already been removed from the server`,
-            });
-            setTimeout(() => {
-              setNotification(null);
-            }, 5000);
-          });
-
-        setNewName("");
-        setNewNumber("");
+    if (oldPerson) {
+      const replace = window.confirm(
+        `${oldPerson.name} is already in the phonebook, replace old number with a new one?`,
+      );
+      if (!replace) {
+        return;
       }
+
+      personsService
+        .update(oldPerson.id, personObject)
+        .then((updatedPerson) => {
+          setPersons(
+            persons.map((person) =>
+              person.id === updatedPerson.id ? updatedPerson : person,
+            ),
+          );
+          clearForm();
+          setNotification({
+            message: `Updated ${updatedPerson.name}'s number to ${updatedPerson.number}`,
+            success: true,
+          });
+        })
+        .catch(showError);
     } else {
-      personsService.create(personObject).then((returnedPerson) => {
-        setPersons(persons.concat(returnedPerson));
-        setNewName("");
-        setNewNumber("");
-        setNotification({
-          message: `Added ${personObject.name}`,
-          success: true,
-        });
-        setTimeout(() => {
-          setNotification(null);
-        }, 5000);
-      });
+      personsService
+        .create(personObject)
+        .then((returnedPerson) => {
+          setPersons(persons.concat(returnedPerson));
+          clearForm();
+          setNotification({ message: `Added ${returnedPerson.name}`, success: true });
+        })
+        .catch(showError);
     }
   };
 
   const removePerson = (id, name) => {
-    console.log(id, name);
     if (window.confirm(`Delete ${name}?`)) {
       personsService
         .remove(id)
         .then(() => {
           setPersons(persons.filter((person) => person.id !== id));
         })
-        .catch((error) => {
-          setNotification({
-            message: `Information of ${name} has already been removed from the server`
-            
-          });
-          setTimeout(() => {
-            setNotification(null);
-          }, 5000);
-        });
+        .catch(showError);
     }
   };
 
