@@ -201,6 +201,19 @@ describe('DELETE /api/blogs/:id', () => {
 })
 
 describe('PUT /api/blogs/:id', () => {
+  test('returns the creator details after a like', async () => {
+    const [blog] = await helper.blogsInDb()
+    const response = await api.put(`/api/blogs/${blog.id}`)
+      .send({ ...blog, user: owner.id, likes: blog.likes + 1 })
+      .expect(200)
+
+    assert.deepStrictEqual(response.body.user, {
+      id: owner.id,
+      username: owner.username,
+      name: owner.name,
+    })
+  })
+
   test('changes likes without losing the other fields', async () => {
     const [blog] = await helper.blogsInDb()
     const likes = blog.likes + 1
