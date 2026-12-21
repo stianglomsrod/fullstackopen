@@ -50,3 +50,18 @@ describe('most blogs', () => {
     assert.deepStrictEqual(listHelper.mostBlogs(blogs), { author: 'Ada', blogs: 2 })
   })
 })
+
+describe('most likes', () => {
+  test('an empty list has no authors', () => {
+    assert.strictEqual(listHelper.mostLikes([]), null)
+  })
+
+  test('combines likes from different posts by the same author', () => {
+    assert.deepStrictEqual(listHelper.mostLikes(blogs), { author: 'Ada', likes: 9 })
+  })
+
+  test('the author with fewer posts can have the most likes', () => {
+    const moreBlogs = blogs.concat({ title: 'Node', author: 'Lin', likes: 10 })
+    assert.deepStrictEqual(listHelper.mostLikes(moreBlogs), { author: 'Lin', likes: 10 })
+  })
+})

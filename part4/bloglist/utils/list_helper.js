@@ -23,8 +23,9 @@ const authorStats = (blogs) => {
     const author = authors.find(item => item.author === blog.author)
     if (author) {
       author.blogs += 1
+      author.likes += blog.likes
     } else {
-      authors.push({ author: blog.author, blogs: 1 })
+      authors.push({ author: blog.author, blogs: 1, likes: blog.likes })
     }
   }
 
@@ -34,7 +35,15 @@ const authorStats = (blogs) => {
 const mostBlogs = (blogs) => {
   const authors = authorStats(blogs)
   authors.sort((a, b) => b.blogs - a.blogs)
-  return authors[0] || null
+  const first = authors[0]
+  return first ? { author: first.author, blogs: first.blogs } : null
 }
 
-module.exports = { dummy, totalLikes, favoriteBlog, mostBlogs }
+const mostLikes = (blogs) => {
+  const authors = authorStats(blogs)
+  authors.sort((a, b) => b.likes - a.likes)
+  const first = authors[0]
+  return first ? { author: first.author, likes: first.likes } : null
+}
+
+module.exports = { dummy, totalLikes, favoriteBlog, mostBlogs, mostLikes }
