@@ -42,5 +42,18 @@ describe('Blog app', () => {
       await expect(page.getByRole('article')).toContainText('Testing React Grace Example')
       await expect(page.getByLabel('Title')).toHaveCount(0)
     })
+
+    describe('With a blog', () => {
+      beforeEach(async ({ page }) => {
+        await createBlog(page, 'Testing React')
+        await page.getByRole('button', { name: 'View' }).click()
+      })
+
+      test('a blog can be liked', async ({ page }) => {
+        await page.getByRole('button', { name: 'Like' }).click()
+        await expect(page.getByText('Likes: 1')).toBeVisible()
+        await expect(page.getByText('Added by Ada Example')).toBeVisible()
+      })
+    })
   })
 })
