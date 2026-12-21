@@ -25,3 +25,18 @@ describe('total likes', () => {
     assert.strictEqual(listHelper.totalLikes(blogs), 17)
   })
 })
+
+describe('favorite blog', () => {
+  test('an empty list has no favorite', () => {
+    assert.strictEqual(listHelper.favoriteBlog([]), null)
+  })
+
+  test('returns the full blog with the most likes', () => {
+    assert.deepStrictEqual(listHelper.favoriteBlog(blogs), blogs[1])
+  })
+
+  test('keeps the first blog when likes are equal', () => {
+    const tied = [blogs[0], { title: 'React', author: 'Lin', likes: 3 }]
+    assert.deepStrictEqual(listHelper.favoriteBlog(tied), blogs[0])
+  })
+})
