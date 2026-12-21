@@ -22,6 +22,14 @@ describe('GET /api/blogs', () => {
 
     assert.strictEqual(response.body.length, helper.initialBlogs.length)
   })
+
+  test('uses id instead of the MongoDB _id', async () => {
+    const response = await api.get('/api/blogs').expect(200)
+    for (const blog of response.body) {
+      assert.strictEqual(typeof blog.id, 'string')
+      assert.strictEqual(blog._id, undefined)
+    }
+  })
 })
 
 after(async () => {
