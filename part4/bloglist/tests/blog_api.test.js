@@ -4,13 +4,21 @@ const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
 const Blog = require('../models/blog')
+const User = require('../models/user')
 const helper = require('./test_helper')
 
 const api = supertest(app)
+let owner
 
 beforeEach(async () => {
   await helper.resetDatabase()
-  await Blog.insertMany(helper.initialBlogs)
+  const response = await api.post('/api/users').send(helper.initialUser).expect(201)
+  owner = await User.findById(response.body.id)
+
+  const blogs = helper.initialBlogs.map(blog => ({ ...blog, user: owner._id }))
+  const saved = await Blog.insertMany(blogs)
+  owner.blogs = saved.map(blog => blog._id)
+  await owner.save()
 })
 
 describe('GET /api/blogs', () => {
@@ -21,6 +29,12 @@ describe('GET /api/blogs', () => {
       .expect('Content-Type', /application\/json/)
 
     assert.strictEqual(response.body.length, helper.initialBlogs.length)
+  })
+
+  test('includes the creator without the password hash', async () => {
+    const response = await api.get('/api/blogs').expect(200)
+    const user = response.body[0].user
+    assert.deepStrictEqual(user, { id: owner.id, username: owner.username, name: owner.name })
   })
 
   test('uses id instead of the MongoDB _id', async () => {
@@ -53,6 +67,13 @@ describe('POST /api/blogs', () => {
     assert.strictEqual(savedBlog.title, newBlog.title)
     assert.strictEqual(savedBlog.url, newBlog.url)
     assert.strictEqual(savedBlog.likes, newBlog.likes)
+  })
+
+  test('also shows the new blog in the user list', async () => {
+    const created = await api.post('/api/blogs').send(newBlog).expect(201)
+    const response = await api.get('/api/users').expect(200)
+    const blogs = response.body[0].blogs
+    assert.ok(blogs.some(blog => blog.id === created.body.id && blog.title === newBlog.title))
   })
 
   test('defaults to zero likes when likes are missing', async () => {
@@ -89,6 +110,8 @@ describe('DELETE /api/blogs/:id', () => {
     const blogs = await helper.blogsInDb()
     assert.strictEqual(blogs.length, helper.initialBlogs.length - 1)
     assert.ok(!blogs.some(item => item.id === blog.id))
+    const user = await User.findById(owner.id)
+    assert.strictEqual(user.blogs.length, blogs.length)
   })
 
   test('returns 404 for a blog that does not exist', async () => {

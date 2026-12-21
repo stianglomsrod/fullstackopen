@@ -8,11 +8,7 @@ const User = require('../models/user')
 const helper = require('./test_helper')
 
 const api = supertest(app)
-const newUser = {
-  username: 'ada',
-  name: 'Ada Example',
-  password: 'test-password',
-}
+const newUser = helper.initialUser
 
 beforeEach(async () => {
   await helper.resetDatabase()

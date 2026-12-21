@@ -2,6 +2,12 @@ const mongoose = require('mongoose')
 const Blog = require('../models/blog')
 const User = require('../models/user')
 
+const initialUser = {
+  username: 'ada',
+  name: 'Ada Example',
+  password: 'test-password',
+}
+
 const initialBlogs = [
   { title: 'React components', author: 'Ada', url: 'https://example.org/react', likes: 4 },
   { title: 'Testing APIs', author: 'Grace', url: 'https://example.org/tests', likes: 8 },
@@ -23,4 +29,4 @@ const blogsInDb = async () => {
   return blogs.map(blog => blog.toJSON())
 }
 
-module.exports = { initialBlogs, resetDatabase, blogsInDb }
+module.exports = { initialUser, initialBlogs, resetDatabase, blogsInDb }
