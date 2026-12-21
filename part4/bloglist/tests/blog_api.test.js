@@ -186,9 +186,33 @@ describe('PUT /api/blogs/:id', () => {
 
   test('rejects an empty title', async () => {
     const [blog] = await helper.blogsInDb()
-    await api.put(`/api/blogs/${blog.id}`).send({ title: '' }).expect(400)
+    await api.put(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: '' })
+      .expect(400)
     const unchanged = await Blog.findById(blog.id)
     assert.strictEqual(unchanged.title, blog.title)
+  })
+
+  test('only the creator can change the content', async () => {
+    const [blog] = await helper.blogsInDb()
+    const url = `/api/blogs/${blog.id}`
+    const changes = { title: 'New title' }
+    await api.put(url).send(changes).expect(401)
+
+    const otherUser = { username: 'grace', password: 'another-password' }
+    await api.post('/api/users').send(otherUser).expect(201)
+    const login = await api.post('/api/login').send(otherUser).expect(200)
+    await api.put(url)
+      .set('Authorization', `Bearer ${login.body.token}`)
+      .send(changes)
+      .expect(403)
+
+    const response = await api.put(url)
+      .set('Authorization', `Bearer ${token}`)
+      .send(changes)
+      .expect(200)
+    assert.strictEqual(response.body.title, changes.title)
   })
 
   test('returns 404 for a missing blog', async () => {
