@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import Blog from './components/Blog'
+import BlogForm from './components/BlogForm'
 import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
 import blogService from './services/blogs'
@@ -9,9 +10,6 @@ const App = () => {
   const [message, setMessage] = useState(null)
   const [blogs, setBlogs] = useState([])
   const [formVisible, setFormVisible] = useState(false)
-  const [title, setTitle] = useState('')
-  const [author, setAuthor] = useState('')
-  const [url, setUrl] = useState('')
   const [user, setUser] = useState(() => {
     const savedUser = window.localStorage.getItem('blogUser')
     return savedUser ? JSON.parse(savedUser) : null
@@ -49,16 +47,11 @@ const App = () => {
     setMessage(null)
   }
 
-  const addBlog = async event => {
-    event.preventDefault()
-
+  const addBlog = async newBlog => {
     try {
-      const blog = await blogService.create({ title, author, url }, user.token)
+      const blog = await blogService.create(newBlog, user.token)
       setBlogs(blogs.concat(blog))
       setFormVisible(false)
-      setTitle('')
-      setAuthor('')
-      setUrl('')
       setMessage({ text: `Added ${blog.title}` })
     } catch (error) {
       if (error.response?.status === 401) {
@@ -86,25 +79,7 @@ const App = () => {
         <button onClick={logout}>Log out</button>
       </p>
       {formVisible
-        ? (
-          <form onSubmit={addBlog}>
-            <h2>Create new blog</h2>
-            <div>
-              <label htmlFor="title">Title</label>
-              <input id="title" value={title} onChange={event => setTitle(event.target.value)} required />
-            </div>
-            <div>
-              <label htmlFor="author">Author</label>
-              <input id="author" value={author} onChange={event => setAuthor(event.target.value)} />
-            </div>
-            <div>
-              <label htmlFor="url">URL</label>
-              <input id="url" type="url" value={url} onChange={event => setUrl(event.target.value)} required />
-            </div>
-            <button type="submit">Create</button>
-            <button type="button" onClick={() => setFormVisible(false)}>Cancel</button>
-          </form>
-        )
+        ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
         : <button onClick={() => setFormVisible(true)}>Create new blog</button>
       }
       {blogs.map(blog =>
