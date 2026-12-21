@@ -80,6 +80,27 @@ describe('POST /api/blogs', () => {
   })
 })
 
+describe('DELETE /api/blogs/:id', () => {
+  test('removes the selected blog', async () => {
+    const [blog] = await helper.blogsInDb()
+
+    await api.delete(`/api/blogs/${blog.id}`).expect(204)
+
+    const blogs = await helper.blogsInDb()
+    assert.strictEqual(blogs.length, helper.initialBlogs.length - 1)
+    assert.ok(!blogs.some(item => item.id === blog.id))
+  })
+
+  test('returns 404 for a blog that does not exist', async () => {
+    const id = new mongoose.Types.ObjectId()
+    await api.delete(`/api/blogs/${id}`).expect(404)
+  })
+
+  test('returns 400 for a malformed id', async () => {
+    await api.delete('/api/blogs/invalid').expect(400)
+  })
+})
+
 after(async () => {
   await mongoose.connection.close()
 })
