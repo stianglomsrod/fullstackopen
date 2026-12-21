@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Form, Button } from '../styles'
 
 const LoginForm = ({ login }) => {
   const [username, setUsername] = useState('')
@@ -11,20 +12,31 @@ const LoginForm = ({ login }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Log in to application</h2>
+    <Form onSubmit={handleSubmit}>
+      <h2>Log in</h2>
       <div>
         <label htmlFor="username">Username</label>
-        <input id="username" value={username} autoComplete="username"
-          onChange={event => setUsername(event.target.value)} required />
+        <input
+          id="username"
+          value={username}
+          autoComplete="username"
+          onChange={event => setUsername(event.target.value)}
+          required
+        />
       </div>
       <div>
         <label htmlFor="password">Password</label>
-        <input id="password" type="password" value={password} autoComplete="current-password"
-          onChange={event => setPassword(event.target.value)} required />
+        <input
+          id="password"
+          type="password"
+          value={password}
+          autoComplete="current-password"
+          onChange={event => setPassword(event.target.value)}
+          required
+        />
       </div>
-      <button type="submit">Log in</button>
-    </form>
+      <Button type="submit">Log in</Button>
+    </Form>
   )
 }
 

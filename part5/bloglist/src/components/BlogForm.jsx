@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Form, Button } from '../styles'
 
 const BlogForm = ({ createBlog, cancel }) => {
   const [title, setTitle] = useState('')
@@ -11,23 +12,38 @@ const BlogForm = ({ createBlog, cancel }) => {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <Form onSubmit={handleSubmit}>
       <h2>Create new blog</h2>
       <div>
         <label htmlFor="title">Title</label>
-        <input id="title" value={title} onChange={event => setTitle(event.target.value)} required />
+        <input
+          id="title"
+          value={title}
+          onChange={event => setTitle(event.target.value)}
+          required
+        />
       </div>
       <div>
         <label htmlFor="author">Author</label>
-        <input id="author" value={author} onChange={event => setAuthor(event.target.value)} />
+        <input
+          id="author"
+          value={author}
+          onChange={event => setAuthor(event.target.value)}
+        />
       </div>
       <div>
         <label htmlFor="url">URL</label>
-        <input id="url" type="url" value={url} onChange={event => setUrl(event.target.value)} required />
+        <input
+          id="url"
+          type="url"
+          value={url}
+          onChange={event => setUrl(event.target.value)}
+          required
+        />
       </div>
-      <button type="submit">Create</button>
+      <Button type="submit">Create</Button>
       <button type="button" onClick={cancel}>Cancel</button>
-    </form>
+    </Form>
   )
 }
 
