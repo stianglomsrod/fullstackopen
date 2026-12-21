@@ -93,6 +93,8 @@ const App = () => {
     )
   }
 
+  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+
   return (
     <div>
       <Notification message={message} />
@@ -105,7 +107,7 @@ const App = () => {
         ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
         : <button onClick={() => setFormVisible(true)}>Create new blog</button>
       }
-      {blogs.map(blog =>
+      {sortedBlogs.map(blog =>
         <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
       )}
     </div>
