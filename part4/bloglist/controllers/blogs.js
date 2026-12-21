@@ -4,14 +4,6 @@ const config = require('../utils/config')
 const Blog = require('../models/blog')
 const User = require('../models/user')
 
-const getTokenFrom = (request) => {
-  const authorization = request.get('authorization')
-  if (authorization && authorization.startsWith('Bearer ')) {
-    return authorization.slice(7)
-  }
-  return null
-}
-
 blogsRouter.get('/', async (request, response) => {
   const blogs = await Blog.find({}).populate('user', { username: 1, name: 1 })
   response.json(blogs)
@@ -19,7 +11,7 @@ blogsRouter.get('/', async (request, response) => {
 
 blogsRouter.post('/', async (request, response) => {
   const { title, author, url, likes } = request.body || {}
-  const decodedToken = jwt.verify(getTokenFrom(request), config.SECRET, { algorithms: ['HS256'] })
+  const decodedToken = jwt.verify(request.token, config.SECRET, { algorithms: ['HS256'] })
   const user = await User.findById(decodedToken.id)
   if (!user) {
     return response.status(401).json({ error: 'invalid token' })
