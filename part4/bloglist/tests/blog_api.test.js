@@ -54,6 +54,14 @@ describe('POST /api/blogs', () => {
     assert.strictEqual(savedBlog.url, newBlog.url)
     assert.strictEqual(savedBlog.likes, newBlog.likes)
   })
+
+  test('defaults to zero likes when likes are missing', async () => {
+    const blog = { ...newBlog }
+    delete blog.likes
+
+    const response = await api.post('/api/blogs').send(blog).expect(201)
+    assert.strictEqual(response.body.likes, 0)
+  })
 })
 
 after(async () => {
