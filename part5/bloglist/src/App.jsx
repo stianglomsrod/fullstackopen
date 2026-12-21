@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Routes, Route, useNavigate, Navigate } from 'react-router-dom'
+import { Routes, Route, useMatch, useNavigate, Navigate } from 'react-router-dom'
 import Navigation from './components/Navigation'
 import Blog from './components/Blog'
+import BlogList from './components/BlogList'
 import BlogForm from './components/BlogForm'
 import LoginForm from './components/LoginForm'
 import Notification from './components/Notification'
@@ -10,8 +11,9 @@ import loginService from './services/login'
 
 const App = () => {
   const navigate = useNavigate()
+  const match = useMatch('/blogs/:id')
   const [message, setMessage] = useState(null)
-  const [blogs, setBlogs] = useState([])
+  const [blogs, setBlogs] = useState(null)
   const [formVisible, setFormVisible] = useState(false)
   const [user, setUser] = useState(() => {
     const savedUser = window.localStorage.getItem('blogUser')
@@ -103,7 +105,7 @@ const App = () => {
     }
   }
 
-  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+  const blog = match && blogs?.find(b => b.id === match.params.id)
 
   return (
     <div>
@@ -113,21 +115,15 @@ const App = () => {
         <Route path="/login" element={user ? <Navigate to="/" /> : <LoginForm login={login} />} />
         <Route path="/" element={
           <>
-            <h2>Blogs</h2>
             {user && (formVisible
               ? <BlogForm createBlog={addBlog} cancel={() => setFormVisible(false)} />
               : <button onClick={() => setFormVisible(true)}>Create new blog</button>
             )}
-            {sortedBlogs.map(blog =>
-              <Blog
-                key={blog.id}
-                blog={blog}
-                user={user}
-                likeBlog={likeBlog}
-                removeBlog={removeBlog}
-              />
-            )}
+            {blogs && <BlogList blogs={blogs} />}
           </>
+        } />
+        <Route path="/blogs/:id" element={blogs &&
+          <Blog blog={blog} user={user} likeBlog={likeBlog} removeBlog={removeBlog} />
         } />
       </Routes>
     </div>

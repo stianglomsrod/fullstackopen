@@ -201,9 +201,18 @@ describe('DELETE /api/blogs/:id', () => {
 })
 
 describe('PUT /api/blogs/:id', () => {
+  test('rejects likes without a token', async () => {
+    const [blog] = await helper.blogsInDb()
+    await api.put(`/api/blogs/${blog.id}`).send({ likes: blog.likes + 1 }).expect(401)
+    const unchanged = await Blog.findById(blog.id)
+    assert.strictEqual(unchanged.likes, blog.likes)
+  })
+
   test('returns the creator details after a like', async () => {
     const [blog] = await helper.blogsInDb()
+    const otherToken = await addSecondUser()
     const response = await api.put(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${otherToken}`)
       .send({ ...blog, user: owner.id, likes: blog.likes + 1 })
       .expect(200)
 
@@ -218,7 +227,9 @@ describe('PUT /api/blogs/:id', () => {
     const [blog] = await helper.blogsInDb()
     const likes = blog.likes + 1
 
-    await api.put(`/api/blogs/${blog.id}`).send({ likes }).expect(200)
+    await api.put(`/api/blogs/${blog.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ likes }).expect(200)
 
     const updatedBlog = await Blog.findById(blog.id)
     assert.deepStrictEqual(updatedBlog.toJSON(), { ...blog, likes })
@@ -255,7 +266,9 @@ describe('PUT /api/blogs/:id', () => {
 
   test('returns 404 for a missing blog', async () => {
     const id = new mongoose.Types.ObjectId()
-    await api.put(`/api/blogs/${id}`).send({ likes: 5 }).expect(404)
+    await api.put(`/api/blogs/${id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ likes: 5 }).expect(404)
   })
 })
 

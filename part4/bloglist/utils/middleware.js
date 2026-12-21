@@ -27,13 +27,6 @@ const userExtractor = async (request, response, next) => {
   next()
 }
 
-const optionalUser = (request, response, next) => {
-  if (!request.token) {
-    return next()
-  }
-  return userExtractor(request, response, next)
-}
-
 const unknownEndpoint = (request, response) => {
   response.status(404).json({ error: 'unknown endpoint' })
 }
@@ -75,7 +68,6 @@ module.exports = {
   requestLogger,
   tokenExtractor,
   userExtractor,
-  optionalUser,
   unknownEndpoint,
   errorHandler,
 }

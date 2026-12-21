@@ -1,6 +1,6 @@
 const blogsRouter = require('express').Router()
 const Blog = require('../models/blog')
-const { userExtractor, optionalUser } = require('../utils/middleware')
+const { userExtractor } = require('../utils/middleware')
 
 blogsRouter.get('/', async (request, response) => {
   const blogs = await Blog.find({}).populate('user', { username: 1, name: 1 })
@@ -40,7 +40,7 @@ blogsRouter.delete('/:id', userExtractor, async (request, response) => {
   response.status(204).end()
 })
 
-blogsRouter.put('/:id', optionalUser, async (request, response) => {
+blogsRouter.put('/:id', userExtractor, async (request, response) => {
   const blog = await Blog.findById(request.params.id)
   if (!blog) {
     return response.status(404).json({ error: 'blog not found' })
@@ -53,9 +53,6 @@ blogsRouter.put('/:id', optionalUser, async (request, response) => {
   if (likes !== undefined) blog.likes = likes
 
   const editsContent = blog.isModified('title') || blog.isModified('author') || blog.isModified('url')
-  if (editsContent && !request.user) {
-    return response.status(401).json({ error: 'login required to edit a blog' })
-  }
   if (editsContent && (!blog.user || blog.user.toString() !== request.user.id)) {
     return response.status(403).json({ error: 'only the creator can edit this blog' })
   }

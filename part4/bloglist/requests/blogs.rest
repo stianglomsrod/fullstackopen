@@ -45,6 +45,7 @@ GET {{api}}/blogs
 
 ###
 PUT {{api}}/blogs/{{createBlog.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
