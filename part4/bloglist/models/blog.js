@@ -4,7 +4,7 @@ const blogSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
   author: String,
   url: { type: String, required: true, trim: true },
-  likes: { type: Number, default: 0 },
+  likes: { type: Number, default: 0, min: 0, required: true },
 })
 
 blogSchema.set('toJSON', {

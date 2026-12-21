@@ -101,6 +101,30 @@ describe('DELETE /api/blogs/:id', () => {
   })
 })
 
+describe('PUT /api/blogs/:id', () => {
+  test('changes likes without losing the other fields', async () => {
+    const [blog] = await helper.blogsInDb()
+    const likes = blog.likes + 1
+
+    await api.put(`/api/blogs/${blog.id}`).send({ likes }).expect(200)
+
+    const updatedBlog = await Blog.findById(blog.id)
+    assert.deepStrictEqual(updatedBlog.toJSON(), { ...blog, likes })
+  })
+
+  test('rejects an empty title', async () => {
+    const [blog] = await helper.blogsInDb()
+    await api.put(`/api/blogs/${blog.id}`).send({ title: '' }).expect(400)
+    const unchanged = await Blog.findById(blog.id)
+    assert.strictEqual(unchanged.title, blog.title)
+  })
+
+  test('returns 404 for a missing blog', async () => {
+    const id = new mongoose.Types.ObjectId()
+    await api.put(`/api/blogs/${id}`).send({ likes: 5 }).expect(404)
+  })
+})
+
 after(async () => {
   await mongoose.connection.close()
 })
