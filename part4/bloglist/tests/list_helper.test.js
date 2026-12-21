@@ -40,3 +40,13 @@ describe('favorite blog', () => {
     assert.deepStrictEqual(listHelper.favoriteBlog(tied), blogs[0])
   })
 })
+
+describe('most blogs', () => {
+  test('an empty list has no authors', () => {
+    assert.strictEqual(listHelper.mostBlogs([]), null)
+  })
+
+  test('counts separate posts by the same author', () => {
+    assert.deepStrictEqual(listHelper.mostBlogs(blogs), { author: 'Ada', blogs: 2 })
+  })
+})
