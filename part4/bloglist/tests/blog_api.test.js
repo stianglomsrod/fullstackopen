@@ -3,17 +3,21 @@ const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const supertest = require('supertest')
 const app = require('../app')
+const jwt = require('jsonwebtoken')
+const config = require('../utils/config')
 const Blog = require('../models/blog')
 const User = require('../models/user')
 const helper = require('./test_helper')
 
 const api = supertest(app)
 let owner
+let token
 
 beforeEach(async () => {
   await helper.resetDatabase()
   const response = await api.post('/api/users').send(helper.initialUser).expect(201)
   owner = await User.findById(response.body.id)
+  token = jwt.sign({ id: owner.id }, config.SECRET, { expiresIn: '1h' })
 
   const blogs = helper.initialBlogs.map(blog => ({ ...blog, user: owner._id }))
   const saved = await Blog.insertMany(blogs)
@@ -57,6 +61,7 @@ describe('POST /api/blogs', () => {
   test('saves a new blog', async () => {
     const response = await api
       .post('/api/blogs')
+      .set('Authorization', `Bearer ${token}`)
       .send(newBlog)
       .expect(201)
       .expect('Content-Type', /application\/json/)
@@ -67,10 +72,22 @@ describe('POST /api/blogs', () => {
     assert.strictEqual(savedBlog.title, newBlog.title)
     assert.strictEqual(savedBlog.url, newBlog.url)
     assert.strictEqual(savedBlog.likes, newBlog.likes)
+    assert.strictEqual(savedBlog.user.toString(), owner.id)
+  })
+
+  test('rejects an invalid token', async () => {
+    await api.post('/api/blogs')
+      .set('Authorization', 'Bearer invalid')
+      .send(newBlog)
+      .expect(401)
+
+    assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
   })
 
   test('also shows the new blog in the user list', async () => {
-    const created = await api.post('/api/blogs').send(newBlog).expect(201)
+    const created = await api.post('/api/blogs')
+      .set('Authorization', `Bearer ${token}`)
+      .send(newBlog).expect(201)
     const response = await api.get('/api/users').expect(200)
     const blogs = response.body[0].blogs
     assert.ok(blogs.some(blog => blog.id === created.body.id && blog.title === newBlog.title))
@@ -80,7 +97,9 @@ describe('POST /api/blogs', () => {
     const blog = { ...newBlog }
     delete blog.likes
 
-    const response = await api.post('/api/blogs').send(blog).expect(201)
+    const response = await api.post('/api/blogs')
+      .set('Authorization', `Bearer ${token}`)
+      .send(blog).expect(201)
     assert.strictEqual(response.body.likes, 0)
   })
 
@@ -88,7 +107,9 @@ describe('POST /api/blogs', () => {
     const blog = { ...newBlog }
     delete blog.title
 
-    await api.post('/api/blogs').send(blog).expect(400)
+    await api.post('/api/blogs')
+      .set('Authorization', `Bearer ${token}`)
+      .send(blog).expect(400)
     assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
   })
 
@@ -96,7 +117,9 @@ describe('POST /api/blogs', () => {
     const blog = { ...newBlog }
     delete blog.url
 
-    await api.post('/api/blogs').send(blog).expect(400)
+    await api.post('/api/blogs')
+      .set('Authorization', `Bearer ${token}`)
+      .send(blog).expect(400)
     assert.strictEqual(await Blog.countDocuments(), helper.initialBlogs.length)
   })
 })
